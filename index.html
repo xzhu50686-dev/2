@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#050505" />
+    <title>ZHUXIAOYAN · Design Portfolio</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script src="./app.js" defer></script>
+    <script>
+      // 视频自动播放增强：静音视频自动开始播放
+      (function () {
+        function tryPlay(v) {
+          if (!v) return;
+          var p = v.play();
+          if (p && p.catch) p.catch(function () {});
+        }
+        function watch(v) {
+          if (v.__autoplayWatched) return;
+          v.__autoplayWatched = true;
+          // 1) 插入后立即尝试（muted 自动播放策略允许）
+          tryPlay(v);
+          // 2) 数据就绪后重试
+          var retry = function () { tryPlay(v); };
+          v.addEventListener("loadeddata", retry);
+          v.addEventListener("canplay", retry);
+          // 3) 进入视口时重试
+          if ("IntersectionObserver" in window) {
+            var io = new IntersectionObserver(
+              function (entries) {
+                entries.forEach(function (en) {
+                  if (en.isIntersecting) tryPlay(en.target);
+                });
+              },
+              { threshold: 0.15 }
+            );
+            io.observe(v);
+          }
+        }
+        var mo = new MutationObserver(function () {
+          document.querySelectorAll("video").forEach(watch);
+        });
+        mo.observe(document.body, { childList: true, subtree: true });
+        document.querySelectorAll("video").forEach(watch);
+        // 4) 定时轮询：持续尝试播放所有静音暂停的视频
+        setInterval(function () {
+          document.querySelectorAll("video").forEach(function (v) {
+            if (v.muted && v.paused && v.readyState >= 1) {
+              tryPlay(v);
+            }
+          });
+        }, 800);
+      })();
+    </script>
+  </body>
+</html>
